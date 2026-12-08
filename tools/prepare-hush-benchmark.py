@@ -1,4 +1,4 @@
-"""Prepare a parallel WAV directory with the pinned upstream Hush runtime."""
+"""Prepare a parallel WAV directory with the Hush native runtime."""
 
 import argparse
 import sys
@@ -15,7 +15,7 @@ def main():
     parser.add_argument(
         "bundle",
         type=Path,
-        help="Folder with weya_nc.py, libweya_nc.so and hush.tar.gz",
+        help="Folder with weya_nc.py and libweya_nc.so",
     )
     parser.add_argument("samples", type=Path, help="Source WAVs and expected.txt")
     parser.add_argument(
@@ -23,6 +23,7 @@ def main():
         type=Path,
         help="New directory for isolated WAVs and expected.txt",
     )
+    parser.add_argument("--weights", type=Path, help="Override the Hush model archive")
     args = parser.parse_args()
 
     sys.path.insert(0, str(args.bundle.resolve()))
@@ -43,7 +44,8 @@ def main():
     args.output.mkdir(parents=True)
 
     print("file\taudio_s\tisolation_wall_s\tisolation_cpu_s", flush=True)
-    with WeyaModel(args.bundle / "libweya_nc.so", args.bundle / "hush.tar.gz") as model:
+    weights = args.weights or args.bundle / "hush.tar.gz"
+    with WeyaModel(args.bundle / "libweya_nc.so", weights) as model:
         for name in recordings:
             samples, rate = sf.read(args.samples / name, dtype="float32")
             if rate != 16_000 or samples.ndim != 1 or not samples.size:
