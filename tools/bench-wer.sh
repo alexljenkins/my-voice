@@ -159,7 +159,16 @@ for variant in $MODELS; do
         if [[ ${#encs[@]} -eq 0 ]]; then
             echo "  $file: FAILED — no timings:" >&2; tail -3 "$errf" >&2; exit 1
         fi
-        audio="$(grep -oE 'audio [0-9.]+' "$errf" | head -1 | grep -oE '[0-9.]+')"
+        audio="$(grep -m 1 -oE 'audio [0-9.]+' "$errf" || true)"
+        if [[ -z "$audio" ]]; then
+            # Parakeet reports its input duration on the WAV diagnostic line.
+            audio="$(grep -m 1 -oE 'processed [0-9.]+' "$errf" || true)"
+        fi
+        if [[ -z "$audio" ]]; then
+            echo "  $file: FAILED — no audio duration" >&2
+            exit 1
+        fi
+        audio="${audio##* }"
         rss="$(grep -oE 'peak RSS [0-9]+' "$errf" | grep -oE '[0-9]+' || echo 0)"
         cpu="$(grep -oE 'Percent of CPU this job got: [0-9]+' "$tf" 2>/dev/null | grep -oE '[0-9]+$' || echo 0)"
 
